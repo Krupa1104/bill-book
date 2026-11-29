@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f6b45">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Bill Book</title>
+<style>
+  :root{
+    --bg:#f3f5f4; --card:#fff; --text:#17201b; --muted:#5f6b64; --line:#e1e6e3;
+    --accent:#0f6b45; --accent-soft:#e4f3eb; --danger:#b42318; --danger-soft:#fef3f2; --warn:#93370d; --warn-soft:#fffaeb;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none !important}
+  html,body{height:100%}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.4;-webkit-tap-highlight-color:transparent}
+
+  /* ---------- top bar ---------- */
+  .topbar{position:sticky;top:0;z-index:20;background:var(--accent);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .topbar h1{font-size:18px}
+  .top-right{display:flex;align-items:center;gap:10px;min-width:0}
+  .install-btn{font:inherit;font-size:13px;font-weight:700;background:#fff;color:var(--accent);border:none;border-radius:999px;padding:6px 12px;cursor:pointer;flex:none}
+  .topbar .shop{font-size:12px;opacity:.9;text-align:right;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* ---------- tabs: bottom on phone, top on laptop ---------- */
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);
+    padding-bottom:env(safe-area-inset-bottom)}
+  .tab{font:inherit;font-size:12px;font-weight:600;color:var(--muted);background:none;border:none;padding:9px 4px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .tab .ico{font-size:19px;line-height:1}
+  .tab[aria-selected="true"]{color:var(--accent)}
+  main{max-width:760px;margin:0 auto;padding:14px 12px 96px}
+  @media (min-width:800px){
+    .tabs{position:sticky;top:50px;bottom:auto;max-width:760px;margin:0 auto;border:1px solid var(--line);border-top:none;border-radius:0 0 12px 12px}
+    .tab{flex-direction:row;justify-content:center;gap:8px;font-size:14px;padding:12px}
+    main{padding-bottom:40px}
+  }
+
+  /* ---------- cards & forms ---------- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  .card h2{font-size:16px;margin-bottom:10px}
+  .muted{color:var(--muted);font-size:13px}
+  label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:10px 0 4px}
+  input,select{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:#fff}
+  input:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  input.invalid{border-color:var(--danger);background:var(--danger-soft)}
+  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:0 10px}
+  .btn{font:inherit;font-size:15px;font-weight:600;border-radius:9px;padding:10px 14px;cursor:pointer;border:1px solid transparent;background:var(--accent);color:#fff}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn-light{background:#fff;color:var(--text);border-color:var(--line)}
+  .btn-danger{background:var(--danger-soft);color:var(--danger);border-color:#fecdca}
+  .btn-small{font-size:13px;padding:6px 10px}
+  .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+  .err{color:var(--danger);font-size:13px;font-weight:600;margin-top:6px}
+
+  /* ---------- items ---------- */
+  .item-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .item-row:last-child{border-bottom:none}
+  .item-main{flex:1;min-width:0}
+  .item-name{font-weight:600;overflow-wrap:anywhere}
+
+  /* ---------- new bill ---------- */
+  .picker{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .pick{font:inherit;font-size:14px;border:1px solid var(--line);background:#fafcfb;border-radius:999px;padding:8px 12px;cursor:pointer;color:var(--text)}
+  .pick b{color:var(--accent);font-weight:700}
+  .pick:active{background:var(--accent-soft)}
+  .line{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
+  .line-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .line-name{font-weight:700;overflow-wrap:anywhere}
+  .line-grid{display:grid;grid-template-columns:1.2fr 1.3fr .8fr;gap:8px;margin-top:8px}
+  .line-grid label{margin:0 0 3px}
+  .qty{display:flex;align-items:stretch}
+  .qty button{font:inherit;font-size:18px;width:38px;border:1px solid var(--line);background:#fafcfb;cursor:pointer}
+  .qty button:first-child{border-radius:8px 0 0 8px}
+  .qty button:last-child{border-radius:0 8px 8px 0}
+  .qty input{border-radius:0;text-align:center;border-left:none;border-right:none;padding:9px 4px}
+  .disc{display:flex}
+  .disc input{border-radius:8px 0 0 8px;padding:9px 6px}
+  .disc select{width:auto;min-width:56px;flex:none;border-radius:0 8px 8px 0;border-left:none;padding:9px 4px 9px 8px;font-size:15px}
+  .line-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1.35fr) minmax(0,.75fr)}
+  .line-calc{margin-top:8px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+  .line-total{font-weight:700;color:var(--text);font-size:15px}
+  .totals{width:100%;border-collapse:collapse;font-size:15px}
+  .totals td{padding:5px 0}
+  .totals td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  .totals tr.grand td{font-size:20px;font-weight:800;border-top:2px solid var(--text);padding-top:8px}
+  .empty{color:var(--muted);font-size:14px;text-align:center;padding:14px 0}
+
+  /* ---------- bills ---------- */
+  .bill-row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;font:inherit;font-size:14px;color:var(--text);
+    background:none;border:none;border-bottom:1px solid var(--line);padding:11px 2px;cursor:pointer;text-align:left}
+  .bill-row:last-child{border-bottom:none}
+  .bill-row:hover,.bill-row:active{background:#f6faf8}
+  .bill-row .chev{color:var(--muted);margin-left:4px}
+  .today{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .today .amt{font-size:28px;font-weight:800}
+  .day-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+  .day-head h2{margin:0}
+  .day-total{font-weight:700}
+  .bill-row b{font-variant-numeric:tabular-nums}
+
+  .saved-head{display:flex;align-items:center;gap:12px}
+  .saved-head h2{margin:0}
+  .saved-tick{width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+  .sv-shop{font-weight:700;margin-bottom:8px}
+  .sv-shop .muted{font-weight:400}
+  .sv-lines{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:10px}
+  .sv-lines td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+  .sv-lines td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:10px}
+  .pay-card{text-align:center}
+  .qr{display:block;margin:6px auto 10px;width:260px;height:260px;max-width:100%;image-rendering:pixelated;background:#fff}
+  .pay-amount{font-size:26px;font-weight:800}
+  .no-upi-msg{font-size:15px;font-weight:600;color:var(--warn);background:var(--warn-soft);border:1px solid #fedf89;border-radius:10px;padding:12px;margin-bottom:12px}
+  .toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);background:#17201b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;z-index:50;max-width:90%}
+  .banner{background:var(--warn-soft);color:var(--warn);border:1px solid #fedf89;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;margin-bottom:12px}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <h1>Bill Book</h1>
+  <div class="top-right">
+    <button class="install-btn" id="installBtn" type="button" hidden>Install app</button>
+    <div class="shop" id="topShop"></div>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab" role="tab" data-tab="bill" aria-selected="true"><span class="ico">🧾</span>New bill</button>
+  <button class="tab" role="tab" data-tab="bills" aria-selected="false"><span class="ico">📒</span>Bills</button>
+  <button class="tab" role="tab" data-tab="items" aria-selected="false"><span class="ico">📦</span>Items</button>
+  <button class="tab" role="tab" data-tab="shop" aria-selected="false"><span class="ico">🏪</span>Shop</button>
+</nav>
+
+<main>
+  <div class="banner" id="storageBanner" hidden>This browser is blocking storage, so data will be lost when the app closes.</div>
+
+  <!-- ===================== ONE BILL (just saved, or opened from the Bills tab) ===================== -->
+   <section id="billView" hidden>
+    <div class="card saved-head">
+      <div class="saved-tick">✓</div>
+      <div><h2 id="svTitle">Bill saved</h2><div class="muted" id="svWhen"></div></div>
+    </div>
+    <div class="card">
+      <div class="sv-shop" id="svShop"></div>
+      <table class="sv-lines" id="svLines"></table>
+      <table class="totals" id="svTotals"></table>
+    </div>
+    <div class="card pay-card">
+      <h2>Pay by UPI</h2>
+      <div id="qrBox">
+        <canvas id="qrCanvas" class="qr" aria-label="UPI payment QR code"></canvas>
+        <div class="pay-amount" id="payAmount"></div>
+        <div class="muted" id="payTo"></div>
+      </div>
+      <div id="noUpi" hidden>
+        <p class="no-upi-msg">Add the shop's UPI ID to show a payment QR code for this bill.</p>
+        <button class="btn" type="button" id="goShop">Open Shop tab</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-light" type="button" id="backBills" hidden>← Back to bills</button>
+      <button class="btn btn-light" type="button" id="shareBill">Share bill</button>
+      <button class="btn" type="button" id="newBillBtn">New bill</button>
+    </div>
+   </section>
+
+
+  <!-- ===================== NEW BILL ===================== -->
+  <section id="tab-bill">
+   <div id="builder">
+    <div class="card">
+      <h2>Add items</h2>
+      <input id="pickSearch" placeholder="Search items…" aria-label="Search items">
+      <div class="picker" id="picker"></div>
+    </div>
+
+    <div class="card">
+      <h2 id="billTitle">New bill</h2>
+      <div id="lines"></div>
+      <div class="empty" id="noLines">Tap an item above to add it to the bill.</div>
+    </div>
+
+    <div class="card">
+      <table class="totals">
+        <tr><td>Subtotal</td><td id="tSub">₹0.00</td></tr>
+        <tr><td>Discount</td><td id="tDisc">−₹0.00</td></tr>
+        <tr><td>Tax</td><td id="tTax">+₹0.00</td></tr>
+        <tr class="grand"><td>Total</td><td id="tGrand">₹0.00</td></tr>
+      </table>
+      <div class="err" id="billErr" hidden></div>
+      <div class="actions">
+        <button class="btn btn-light" id="clearBill" type="button">Clear</button>
+        <button class="btn" id="saveBill" type="button" disabled>Save bill</button>
+      </div>
+    </div>
+   </div>
+  </section>
+
+  <!-- ===================== SAVED BILLS ===================== -->
+  <section id="tab-bills" hidden>
+    <div class="card">
+      <h2>Today</h2>
+      <div class="today" id="todaySummary"></div>
+    </div>
+    <div id="billDays"></div>
+  </section>
+
+  <!-- ===================== ITEMS ===================== -->
+  <section id="tab-items" hidden>
+    <div class="card">
+      <h2 id="itemFormTitle">Add item</h2>
+      <form id="itemForm" novalidate>
+        <label for="iName">Item name</label>
+        <input id="iName" maxlength="60" placeholder="e.g. Rice 1 kg">
+        <div class="row">
+          <div><label for="iPrice">Price (₹)</label><input id="iPrice" inputmode="decimal" placeholder="e.g. 60.00"></div>
+          <div><label for="iTax">Tax %</label><input id="iTax" inputmode="decimal" placeholder="e.g. 5"></div>
+        </div>
+        <div class="err" id="itemErr" hidden></div>
+        <div class="actions">
+          <button class="btn btn-light" type="button" id="itemCancel" hidden>Cancel edit</button>
+          <button class="btn" type="submit" id="itemSubmit">Add item</button>
+        </div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Item list</h2>
+      <div id="itemList"></div>
+    </div>
+  </section>
+
+  <!-- ===================== SHOP ===================== -->
+  <section id="tab-shop" hidden>
+    <div class="card">
+      <h2>Shop profile</h2>
+      <form id="shopForm" novalidate>
+        <label for="sName">Shop name</label><input id="sName" maxlength="60">
+        <label for="sAddr">Address</label><input id="sAddr" maxlength="120">
+        <label for="sPhone">Phone</label><input id="sPhone" type="tel" maxlength="20">
+        <label for="sUpi">UPI ID</label><input id="sUpi" maxlength="60" placeholder="e.g. yourname@okbank" autocapitalize="off" autocomplete="off" spellcheck="false">
+        <p class="muted" style="margin-top:4px">Used later for the payment QR code. Stays on this device.</p>
+        <div class="err" id="shopErr" hidden></div>
+        <div class="actions"><button class="btn" type="submit">Save shop profile</button></div>
+      </form>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/* =====================================================================
+   MONEY RULES (so a hand calculation gives exactly the same numbers)
+   - All money is stored as whole paise (₹1 = 100 paise). No decimals in the maths.
+   - Quantity can have up to 3 decimals (e.g. 1.5 kg). Stored as thousandths.
+   - Line amount   = quantity × price, rounded to the nearest paisa.
+   - Discount      = ₹ amount, or % of the line amount rounded to the nearest paisa.
+   - Taxable       = line amount − discount
+   - Tax           = tax % of the taxable amount, rounded to the nearest paisa.
+   - Line total    = taxable + tax
+   - Bill: Subtotal = sum of line amounts, Discount = sum of discounts,
+           Tax = sum of taxes, Total = Subtotal − Discount + Tax (= sum of line totals).
+   - "Nearest paisa": exactly half a paisa rounds up (e.g. 2.5 paise → 3 paise).
+   ===================================================================== */
+
+/* integer rounding: a / b rounded half up, for a ≥ 0, b > 0 */
+const divRound = (a, b) => Math.floor((2 * a + b) / (2 * b));
+
+/* parse "60", "60.5", "60.50" → paise (6000, 6050, 6050). Returns null if not valid. */
+function parseMoney(s){
+  s = String(s).trim();
+  const m = /^(\d{1,7})(?:\.(\d{1,2}))?$/.exec(s);
+  if (!m) return null;
+  return parseInt(m[1], 10) * 100 + parseInt((m[2] || "").padEnd(2, "0") || "0", 10);
+}
+/* percent with up to 2 decimals → basis points (12.5% → 1250). 0–100 only. */
+function parsePercent(s){
+  s = String(s).trim();
+  const m = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(s);
+  if (!m) return null;
+  const bp = parseInt(m[1], 10) * 100 + parseInt((m[2] || "").padEnd(2, "0") || "0", 10);
+  return bp <= 10000 ? bp : null;
+}
+/* quantity with up to 3 decimals → thousandths (1.5 → 1500). Must be > 0. */
+function parseQty(s){
+  s = String(s).trim();
+  const m = /^(\d{1,5})(?:\.(\d{1,3}))?$/.exec(s);
+  if (!m) return null;
+  const q = parseInt(m[1], 10) * 1000 + parseInt((m[2] || "").padEnd(3, "0") || "0", 10);
+  return q > 0 ? q : null;
+}
+
+/* format paise as ₹1,23,456.78 (Indian grouping), built from whole numbers */
+function rupees(paise){
+  const neg = paise < 0; paise = Math.abs(paise);
+  const r = Math.floor(paise / 100), p = String(paise % 100).padStart(2, "0");
+  return (neg ? "−" : "") + "₹" + r.toLocaleString("en-IN") + "." + p;
+}
+const pctText = bp => (bp / 100).toString() + "%";
+const qtyText = q => (q / 1000).toString();
+
+/* one bill line → all its numbers (in paise) */
+function calcLine(qtyK, pricePaise, discType, discValue, taxBp){
+  const amount = divRound(qtyK * pricePaise, 1000);
+  const discount = discType === "pct" ? divRound(amount * discValue, 10000) : discValue;
+  const taxable = amount - discount;
+  const tax = divRound(taxable * taxBp, 10000);
+  return { amount, discount, taxable, tax, total: taxable + tax };
+}
+
+/* ================= storage ================= */
+const STORE = "billbook.v1";
+const SAMPLE = {
+  shop: { name: "Sharma Stores", address: "12, Sample Market Road, Bengaluru", phone: "+91 90000 22222", upi: "" },
+  // made-up prices and tax rates, for testing only
+  items: [
+    { id: "i1", name: "Rice 1 kg",          price: 6000,  taxBp: 500 },
+    { id: "i2", name: "Sunflower oil 1 L",  price: 16500, taxBp: 500 },
+    { id: "i3", name: "Sugar 1 kg",         price: 4500,  taxBp: 500 },
+    { id: "i4", name: "Toor dal 1 kg",      price: 14000, taxBp: 0 },
+    { id: "i5", name: "Biscuits pack",      price: 3000,  taxBp: 1800 },
+    { id: "i6", name: "Bath soap",          price: 4250,  taxBp: 1800 }
+  ],
+  bills: [],
+  nextNo: 101
+};
+let db = load();
+let storageOk = true;
+
+function load(){
+  try {
+    const raw = localStorage.getItem(STORE);
+    if (raw){
+      const d = JSON.parse(raw);
+      if (d && d.shop && Array.isArray(d.items) && Array.isArray(d.bills)) return d;
+    }
+  } catch {}
+  return JSON.parse(JSON.stringify(SAMPLE));
+}
+function save(){
+  try { localStorage.setItem(STORE, JSON.stringify(db)); storageOk = true; }
+  catch { storageOk = false; }
+  document.getElementById("storageBanner").hidden = storageOk;
+}
+
+/* ================= small helpers ================= */
+const $ = id => document.getElementById(id);
+function el(tag, cls, text){
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+let toastTimer;
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 2200);
+}
+const newId = () => "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/* ================= tabs ================= */
+const TABS = ["bill","bills","items","shop"];
+function selectTab(name){ document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.tab === name)); }
+function showTab(name){
+  selectTab(name);
+  TABS.forEach(n => $("tab-" + n).hidden = n !== name);
+  $("billView").hidden = true;
+  if (view && view.from === "list") view = null;   // leaving a bill opened from the list closes it
+  if (name === "bills") renderBills();
+  if (name === "bill"){ renderPicker(); if (view) renderBillView(); } // a just-saved bill stays on screen until "New bill"
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => showTab(t.dataset.tab)));
+
+function renderTop(){ $("topShop").textContent = db.shop.name || ""; }
+
+/* ================= shop profile ================= */
+function fillShopForm(){
+  $("sName").value = db.shop.name; $("sAddr").value = db.shop.address;
+  $("sPhone").value = db.shop.phone; $("sUpi").value = db.shop.upi;
+}
+$("shopForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("sName").value.trim(), upi = $("sUpi").value.trim();
+  const errs = [];
+  $("sName").classList.toggle("invalid", !name);
+  if (!name) errs.push("Shop name is needed.");
+  // UPI IDs look like name@bank (letters, numbers, dot, dash, underscore before the @)
+  const upiOk = !upi || /^[a-zA-Z0-9._-]{2,}@[a-zA-Z][a-zA-Z0-9.-]{1,}$/.test(upi);
+  $("sUpi").classList.toggle("invalid", !upiOk);
+  if (!upiOk) errs.push("UPI ID should look like name@bank.");
+  $("shopErr").textContent = errs.join(" "); $("shopErr").hidden = !errs.length;
+  if (errs.length) return;
+  db.shop = { name, address: $("sAddr").value.trim(), phone: $("sPhone").value.trim(), upi };
+  save(); renderTop(); toast("Shop profile saved");
+});
+
+/* ================= items ================= */
+let editingId = null;
+function renderItems(){
+  const box = $("itemList"); box.innerHTML = "";
+  if (!db.items.length){ box.append(el("div", "empty", "No items yet. Add one above.")); return; }
+  db.items.forEach(it => {
+    const row = el("div", "item-row");
+    const main = el("div", "item-main");
+    main.append(el("div", "item-name", it.name), el("div", "muted", `${rupees(it.price)} · tax ${pctText(it.taxBp)}`));
+    const edit = el("button", "btn btn-light btn-small", "Edit"); edit.type = "button";
+    edit.addEventListener("click", () => startEdit(it.id));
+    const del = el("button", "btn btn-danger btn-small", "Delete"); del.type = "button";
+    del.addEventListener("click", () => {
+      if (!confirm(`Delete "${it.name}" from the item list? Saved bills keep their copy.`)) return;
+      db.items = db.items.filter(x => x.id !== it.id);
+      if (editingId === it.id) resetItemForm();
+      save(); renderItems(); renderPicker(); toast("Item deleted");
+    });
+    row.append(main, edit, del);
+    box.append(row);
+  });
+}
+function startEdit(id){
+  const it = db.items.find(x => x.id === id); if (!it) return;
+  editingId = id;
+  $("iName").value = it.name; $("iPrice").value = (it.price / 100).toFixed(2); $("iTax").value = it.taxBp / 100;
+  $("itemFormTitle").textContent = "Edit item"; $("itemSubmit").textContent = "Save changes"; $("itemCancel").hidden = false;
+  $("iName").focus(); window.scrollTo(0, 0);
+}
+function resetItemForm(){
+  editingId = null; $("itemForm").reset();
+  ["iName","iPrice","iTax"].forEach(i => $(i).classList.remove("invalid"));
+  $("itemErr").hidden = true;
+  $("itemFormTitle").textContent = "Add item"; $("itemSubmit").textContent = "Add item"; $("itemCancel").hidden = true;
+}
+$("itemCancel").addEventListener("click", resetItemForm);
+$("itemForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("iName").value.trim(), price = parseMoney($("iPrice").value), taxBp = parsePercent($("iTax").value || "0");
+  const errs = [];
+  if (!name) errs.push("Item name is needed.");
+  if (price === null || price <= 0) errs.push("Price must be more than ₹0, with at most 2 decimals (e.g. 42.50).");
+  if (taxBp === null) errs.push("Tax % must be between 0 and 100, with at most 2 decimals.");
+  $("iName").classList.toggle("invalid", !name);
+  $("iPrice").classList.toggle("invalid", price === null || price <= 0);
+  $("iTax").classList.toggle("invalid", taxBp === null);
+  $("itemErr").textContent = errs.join(" "); $("itemErr").hidden = !errs.length;
+  if (errs.length) return;
+  if (editingId){
+    Object.assign(db.items.find(x => x.id === editingId), { name, price, taxBp });
+    toast("Item updated");
+  } else {
+    db.items.push({ id: newId(), name, price, taxBp });
+    toast("Item added");
+  }
+  save(); resetItemForm(); renderItems(); renderPicker();
+});
+
+/* ================= new bill ================= */
+/* each line keeps what the user typed (strings) plus a copy of the item's name and price */
+let lines = [];
+
+function renderPicker(){
+  const q = $("pickSearch").value.trim().toLowerCase();
+  const box = $("picker"); box.innerHTML = "";
+  const list = db.items.filter(it => it.name.toLowerCase().includes(q));
+  if (!list.length){ box.append(el("div", "empty", db.items.length ? "No matching items." : "No items yet. Add some in the Items tab.")); return; }
+  list.forEach(it => {
+    const b = el("button", "pick"); b.type = "button";
+    b.append(document.createTextNode(it.name + " "), el("b", null, rupees(it.price)));
+    b.addEventListener("click", () => addLine(it));
+    box.append(b);
+  });
+}
+$("pickSearch").addEventListener("input", renderPicker);
+
+function addLine(it){
+  const existing = lines.find(l => l.itemId === it.id);
+  if (existing){
+    const q = parseQty(existing.qty);
+    if (q !== null) existing.qty = qtyText(q + 1000);
+    toast(`${it.name}: quantity ${existing.qty}`);
+  } else {
+    lines.push({ itemId: it.id, name: it.name, price: it.price, qty: "1", discType: "rs", disc: "", tax: String(it.taxBp / 100) });
+  }
+  renderLines();
+}
+
+/* read one line's inputs → numbers, or errors */
+function evalLine(l){
+  const qtyK = parseQty(l.qty);
+  const taxBp = parsePercent(l.tax === "" ? "0" : l.tax);
+  let discValue = 0, discOk = true;
+  if (l.disc.trim() !== ""){
+    discValue = l.discType === "pct" ? parsePercent(l.disc) : parseMoney(l.disc);
+    discOk = discValue !== null;
+  }
+  const errors = [];
+  if (qtyK === null) errors.push("Quantity must be more than 0 (up to 3 decimals).");
+  if (!discOk) errors.push(l.discType === "pct" ? "Discount % must be 0–100." : "Discount ₹ must be a number with at most 2 decimals.");
+  if (taxBp === null) errors.push("Tax % must be 0–100.");
+  if (errors.length) return { errors, bad: { qty: qtyK === null, disc: !discOk, tax: taxBp === null } };
+  const c = calcLine(qtyK, l.price, l.discType, discValue, taxBp);
+  if (c.discount > c.amount) return { errors: ["Discount can't be more than the line amount."], bad: { disc: true } };
+  return { qtyK, taxBp, discValue, ...c, errors: [], bad: {} };
+}
+
+function renderLines(){
+  const box = $("lines"); box.innerHTML = "";
+  $("noLines").hidden = lines.length > 0;
+  lines.forEach((l, i) => {
+    const card = el("div", "line");
+    const head = el("div", "line-head");
+    head.append(el("div", "line-name", `${l.name} · ${rupees(l.price)}`));
+    const rm = el("button", "btn btn-danger btn-small", "Remove"); rm.type = "button";
+    rm.addEventListener("click", () => { lines.splice(i, 1); renderLines(); });
+    head.append(rm);
+    card.append(head);
+
+    const grid = el("div", "line-grid");
+    // quantity with − / +
+    const qWrap = el("div"); const qLab = el("label", null, "Qty"); qLab.htmlFor = `q${i}`;
+    const qty = el("div", "qty");
+    const minus = el("button", null, "−"), plus = el("button", null, "+");
+    minus.type = plus.type = "button"; minus.setAttribute("aria-label", "Less"); plus.setAttribute("aria-label", "More");
+    const qIn = el("input"); qIn.id = `q${i}`; qIn.inputMode = "decimal"; qIn.value = l.qty;
+    const step = d => { const q = parseQty(l.qty); const n = (q === null ? 0 : q) + d * 1000; if (n > 0){ l.qty = qtyText(n); qIn.value = l.qty; update(); } };
+    minus.addEventListener("click", () => step(-1)); plus.addEventListener("click", () => step(1));
+    qIn.addEventListener("input", () => { l.qty = qIn.value; update(); });
+    qty.append(minus, qIn, plus); qWrap.append(qLab, qty);
+
+    // discount ₹ / %
+    const dWrap = el("div"); const dLab = el("label", null, "Discount"); dLab.htmlFor = `d${i}`;
+    const disc = el("div", "disc");
+    const dIn = el("input"); dIn.id = `d${i}`; dIn.inputMode = "decimal"; dIn.placeholder = "0"; dIn.value = l.disc;
+    const dSel = el("select"); dSel.setAttribute("aria-label", "Discount type");
+    [["rs","₹"],["pct","%"]].forEach(([v, t]) => { const o = el("option", null, t); o.value = v; dSel.append(o); });
+    dSel.value = l.discType;
+    dIn.addEventListener("input", () => { l.disc = dIn.value; update(); });
+    dSel.addEventListener("change", () => { l.discType = dSel.value; update(); });
+    disc.append(dIn, dSel); dWrap.append(dLab, disc);
+
+    // tax %
+    const tWrap = el("div"); const tLab = el("label", null, "Tax %"); tLab.htmlFor = `t${i}`;
+    const tIn = el("input"); tIn.id = `t${i}`; tIn.inputMode = "decimal"; tIn.value = l.tax;
+    tIn.addEventListener("input", () => { l.tax = tIn.value; update(); });
+    tWrap.append(tLab, tIn);
+
+    grid.append(qWrap, dWrap, tWrap);
+    card.append(grid);
+    const calc = el("div", "line-calc"); card.append(calc);
+    const err = el("div", "err"); err.hidden = true; card.append(err);
+
+    function update(){
+      const r = evalLine(l);
+      qIn.classList.toggle("invalid", !!r.bad.qty);
+      dIn.classList.toggle("invalid", !!r.bad.disc);
+      tIn.classList.toggle("invalid", !!r.bad.tax);
+      err.hidden = !r.errors.length; err.textContent = r.errors.join(" ");
+      calc.innerHTML = "";
+      if (!r.errors.length){
+        const parts = `${qtyText(r.qtyK)} × ${rupees(l.price)} = ${rupees(r.amount)}`
+          + (r.discount ? ` − ${rupees(r.discount)} discount` : "")
+          + (r.tax ? ` + ${rupees(r.tax)} tax (${pctText(r.taxBp)})` : "") + " = ";
+        calc.append(document.createTextNode(parts), el("span", "line-total", rupees(r.total)));
+      }
+      renderTotals();
+    }
+    box.append(card);
+    update();
+  });
+  renderTotals();
+}
+
+function billSummary(){
+  let sub = 0, disc = 0, tax = 0, total = 0, ok = true;
+  const evaluated = lines.map(l => {
+    const r = evalLine(l);
+    if (r.errors.length) ok = false;
+    else { sub += r.amount; disc += r.discount; tax += r.tax; total += r.total; }
+    return r;
+  });
+  return { sub, disc, tax, total, ok: ok && lines.length > 0, evaluated };
+}
+
+function renderTotals(){
+  const s = billSummary();
+  $("tSub").textContent = rupees(s.sub);
+  $("tDisc").textContent = "−" + rupees(s.disc).replace("−", "");
+  $("tTax").textContent = "+" + rupees(s.tax);
+  $("tGrand").textContent = rupees(s.total);
+  $("saveBill").disabled = !s.ok;
+  const anyErr = lines.length && !s.ok;
+  $("billErr").hidden = !anyErr;
+  $("billErr").textContent = anyErr ? "Fix the lines marked in red before saving." : "";
+  $("billTitle").textContent = `New bill #${db.nextNo}`;
+}
+
+$("clearBill").addEventListener("click", () => {
+  if (lines.length && !confirm("Clear this bill?")) return;
+  lines = []; renderLines();
+});
+
+$("saveBill").addEventListener("click", () => {
+  const s = billSummary();
+  if (!s.ok) return;
+  const bill = {
+    no: db.nextNo,
+    time: new Date().toISOString(),
+    shop: { ...db.shop },
+    lines: lines.map((l, i) => {
+      const r = s.evaluated[i];
+      return { name: l.name, price: l.price, qtyK: r.qtyK, discType: l.discType, discValue: r.discValue, taxBp: r.taxBp,
+               amount: r.amount, discount: r.discount, tax: r.tax, total: r.total };
+    }),
+    sub: s.sub, disc: s.disc, tax: s.tax, total: s.total
+  };
+  db.bills.push(bill);
+  db.nextNo++;
+  save();
+  lines = []; renderLines();
+  view = { no: bill.no, from: "save" };
+  renderBillView();
+  window.scrollTo(0, 0);
+});
+
+/* =====================================================================
+   QR CODE GENERATOR (written for this app, no libraries)
+   Follows the QR code standard (ISO/IEC 18004): byte mode, error
+   correction level M (about 15% of the code can be damaged and still read),
+   versions 1–15 (up to 412 bytes, far more than a UPI link needs).
+   Steps: text → bytes → data codewords → Reed–Solomon error-correction
+   codewords → place them in the grid → try the 8 masks and keep the one
+   with the lowest penalty score → draw.
+   ===================================================================== */
+const QR = (() => {
+  // level M, per version: [EC codewords per block, group-1 blocks, data cw per block, group-2 blocks, data cw per block]
+  const EC_M = [null,
+    [10,1,16,0,0],[16,1,28,0,0],[26,1,44,0,0],[18,2,32,0,0],[24,2,43,0,0],
+    [16,4,27,0,0],[18,4,31,0,0],[22,2,38,2,39],[22,3,36,2,37],[26,4,43,1,44],
+    [30,1,50,4,51],[22,6,36,2,37],[22,8,37,1,38],[24,4,40,5,41],[24,5,41,5,42]];
+  const ALIGN = [null, [], [6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],
+    [6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70]];
+
+  // multiplication in GF(256) with the QR polynomial x^8+x^4+x^3+x^2+1 (0x11D)
+  function gfMul(x, y){
+    let z = 0;
+    for (let i = 7; i >= 0; i--){ z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; }
+    return z;
+  }
+  function rsDivisor(degree){
+    const d = new Array(degree).fill(0); d[degree - 1] = 1;
+    let root = 1;
+    for (let i = 0; i < degree; i++){
+      for (let j = 0; j < degree; j++){ d[j] = gfMul(d[j], root); if (j + 1 < degree) d[j] ^= d[j + 1]; }
+      root = gfMul(root, 0x02);
+    }
+    return d;
+  }
+  function rsRemainder(data, divisor){
+    const r = new Array(divisor.length).fill(0);
+    for (const b of data){
+      const f = b ^ r.shift(); r.push(0);
+      divisor.forEach((c, i) => r[i] ^= gfMul(c, f));
+    }
+    return r;
+  }
+
+  function encode(text){
+    const bytes = Array.from(new TextEncoder().encode(text));
+    // pick the smallest version that fits
+    let ver = 0, dataCap = 0;
+    for (let v = 1; v <= 15; v++){
+      const [, b1, d1, b2, d2] = EC_M[v];
+      const cap = b1 * d1 + b2 * d2;
+      const countBits = v <= 9 ? 8 : 16;
+      if (4 + countBits + bytes.length * 8 <= cap * 8){ ver = v; dataCap = cap; break; }
+    }
+    if (!ver) throw new Error("Text too long for a QR code");
+    const size = ver * 4 + 17;
+
+    // ---- bit stream: mode (0100 = byte), count, data, terminator, padding ----
+    const bits = [];
+    const put = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    put(0b0100, 4); put(bytes.length, ver <= 9 ? 8 : 16);
+    bytes.forEach(b => put(b, 8));
+    put(0, Math.min(4, dataCap * 8 - bits.length));
+    while (bits.length % 8) bits.push(0);
+    const data = [];
+    for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(""), 2));
+    for (let pad = 0xEC; data.length < dataCap; pad ^= 0xEC ^ 0x11) data.push(pad);
+
+    // ---- split into blocks, add error correction, interleave ----
+    const [ecLen, b1, d1, b2, d2] = EC_M[ver];
+    const divisor = rsDivisor(ecLen);
+    const blocks = [], ecs = [];
+    let k = 0;
+    for (let i = 0; i < b1 + b2; i++){
+      const len = i < b1 ? d1 : d2;
+      const blk = data.slice(k, k + len); k += len;
+      blocks.push(blk); ecs.push(rsRemainder(blk, divisor));
+    }
+    const all = [];
+    for (let i = 0; i < Math.max(d1, d2); i++) blocks.forEach(b => { if (i < b.length) all.push(b[i]); });
+    for (let i = 0; i < ecLen; i++) ecs.forEach(e => all.push(e[i]));
+
+    // ---- grid with function patterns ----
+    const mod = Array.from({ length: size }, () => new Array(size).fill(false));
+    const fn = Array.from({ length: size }, () => new Array(size).fill(false));
+    const setF = (x, y, dark) => { mod[y][x] = dark; fn[y][x] = true; };
+    for (let i = 0; i < size; i++){ setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }      // timing
+    const finder = (cx, cy) => {
+      for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++){
+        const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy));
+        if (x >= 0 && x < size && y >= 0 && y < size) setF(x, y, d !== 2 && d !== 4);
+      }
+    };
+    finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+    const al = ALIGN[ver], last = al.length - 1;
+    al.forEach((ay, i) => al.forEach((ax, j) => {
+      if ((i === 0 && j === 0) || (i === 0 && j === last) || (i === last && j === 0)) return;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++)
+        setF(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    }));
+    const drawFormat = mask => {
+      const v = (0b00 << 3) | mask;                       // 00 = level M
+      let r = v; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+      const f = ((v << 10) | r) ^ 0x5412;
+      const bit = i => ((f >>> i) & 1) === 1;
+      for (let i = 0; i <= 5; i++) setF(8, i, bit(i));
+      setF(8, 7, bit(6)); setF(8, 8, bit(7)); setF(7, 8, bit(8));
+      for (let i = 9; i < 15; i++) setF(14 - i, 8, bit(i));
+      for (let i = 0; i < 8; i++) setF(size - 1 - i, 8, bit(i));
+      for (let i = 8; i < 15; i++) setF(8, size - 15 + i, bit(i));
+      setF(8, size - 8, true);                            // the always-dark module
+    };
+    drawFormat(0); // reserve the format area for now
+    if (ver >= 7){
+      let r = ver; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25);
+      const v = (ver << 12) | r;
+      for (let i = 0; i < 18; i++){
+        const dark = ((v >>> i) & 1) === 1, a = size - 11 + (i % 3), b = Math.floor(i / 3);
+        setF(a, b, dark); setF(b, a, dark);
+      }
+    }
+
+    // ---- place data bits in the zig-zag order ----
+    let bi = 0;
+    for (let right = size - 1; right >= 1; right -= 2){
+      if (right === 6) right = 5;
+      for (let vert = 0; vert < size; vert++){
+        for (let j = 0; j < 2; j++){
+          const x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - vert : vert;
+          if (!fn[y][x] && bi < all.length * 8){ mod[y][x] = ((all[bi >>> 3] >>> (7 - (bi & 7))) & 1) === 1; bi++; }
+        }
+      }
+    }
+
+    // ---- masks ----
+    const MASKS = [
+      (x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, (x, y) => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+      (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => (x * y) % 2 + (x * y) % 3 === 0,
+      (x, y) => ((x * y) % 2 + (x * y) % 3) % 2 === 0, (x, y) => ((x + y) % 2 + (x * y) % 3) % 2 === 0];
+    const applyMask = m => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fn[y][x] && MASKS[m](x, y)) mod[y][x] = !mod[y][x]; };
+    const penalty = () => {
+      let p = 0, dark = 0;
+      const line = get => {                 // rule 1 (runs of 5+) and rule 3 (finder-like patterns)
+        let run = 1;
+        const cells = []; for (let i = 0; i < size; i++) cells.push(get(i));
+        for (let i = 1; i <= size; i++){
+          if (i < size && cells[i] === cells[i - 1]) run++;
+          else { if (run >= 5) p += run - 2; run = 1; }
+        }
+        const s = cells.map(c => c ? 1 : 0).join("");
+        for (const pat of ["10111010000", "00001011101"]){ let at = s.indexOf(pat); while (at !== -1){ p += 40; at = s.indexOf(pat, at + 1); } }
+      };
+      for (let y = 0; y < size; y++) line(i => mod[y][i]);
+      for (let x = 0; x < size; x++) line(i => mod[i][x]);
+      for (let y = 0; y < size - 1; y++) for (let x = 0; x < size - 1; x++){ // rule 2 (2×2 blocks)
+        const c = mod[y][x]; if (c === mod[y][x + 1] && c === mod[y + 1][x] && c === mod[y + 1][x + 1]) p += 3;
+      }
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (mod[y][x]) dark++;
+      p += Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;   // rule 4 (dark balance)
+      return p;
+    };
+    let best = 0, bestScore = Infinity;
+    for (let m = 0; m < 8; m++){
+      applyMask(m); drawFormat(m);
+      const sc = penalty();
+      if (sc < bestScore){ bestScore = sc; best = m; }
+      applyMask(m);                                  // undo (masking twice restores)
+    }
+    applyMask(best); drawFormat(best);
+    return { size, modules: mod, version: ver };
+  }
+
+  /* draw with a 4-module white border; whole pixels per module so it stays sharp */
+  function draw(canvas, text, cssSize){
+    const q = encode(text);
+    const total = q.size + 8, dpr = window.devicePixelRatio || 1;
+    const scale = Math.max(1, Math.floor(cssSize * dpr / total));
+    canvas.width = canvas.height = total * scale;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#000";
+    for (let y = 0; y < q.size; y++) for (let x = 0; x < q.size; x++)
+      if (q.modules[y][x]) ctx.fillRect((x + 4) * scale, (y + 4) * scale, scale, scale);
+    return q;
+  }
+  return { encode, draw };
+})();
+
+/* ================= UPI payment link ================= */
+/* Format from the NPCI UPI linking specification: upi://pay?pa=…&pn=…&am=…&cu=INR&tn=…
+   Each value is URL-encoded; "@" is left as it is because it is allowed in a link's
+   query and is how UPI IDs are usually written. */
+function upiAmount(paise){ return Math.floor(paise / 100) + "." + String(paise % 100).padStart(2, "0"); }
+function upiLink({ upi, name, paise, note }){
+  const enc = v => encodeURIComponent(v).replace(/%40/g, "@");
+  return `upi://pay?pa=${enc(upi)}&pn=${enc(name)}&am=${upiAmount(paise)}&cu=INR&tn=${enc(note)}`;
+}
+
+/* ================= "Bill saved" screen ================= */
+let view = null;   // the bill on screen: { no, from: "save" | "list" }, or null
+
+function openBill(no){
+  view = { no, from: "list" };
+  selectTab("bills");
+  renderBillView();
+  window.scrollTo(0, 0);
+}
+function renderBillView(){
+  const b = view && db.bills.find(x => x.no === view.no);
+  $("billView").hidden = !b;
+  if (!b) return;
+  TABS.forEach(n => $("tab-" + n).hidden = true);
+  $("backBills").hidden = view.from !== "list";
+  $("svTitle").textContent = view.from === "save" ? `Bill #${b.no} saved` : `Bill #${b.no}`;
+  $("svWhen").textContent = new Date(b.time).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  const shop = $("svShop"); shop.innerHTML = "";
+  shop.append(document.createTextNode(b.shop.name));
+  if (b.shop.address) shop.append(el("div", "muted", b.shop.address));
+  const t = $("svLines"); t.innerHTML = "";
+  b.lines.forEach(l => {
+    const tr = el("tr");
+    const left = el("td");
+    left.append(document.createTextNode(`${l.name} × ${qtyText(l.qtyK)}`));
+    const parts = [];
+    if (l.discount) parts.push(`discount ${rupees(l.discount)}`);
+    if (l.tax) parts.push(`tax ${pctText(l.taxBp)} ${rupees(l.tax)}`);
+    if (parts.length) left.append(el("div", "muted", parts.join(" · ")));
+    tr.append(left, el("td", null, rupees(l.total)));
+    t.append(tr);
+  });
+  const tt = $("svTotals"); tt.innerHTML = "";
+  [["Subtotal", rupees(b.sub)], ["Discount", "−" + rupees(b.disc)], ["Tax", "+" + rupees(b.tax)]].forEach(([a, v]) => {
+    const tr = el("tr"); tr.append(el("td", null, a), el("td", null, v)); tt.append(tr);
+  });
+  const g = el("tr", "grand"); g.append(el("td", null, "Total"), el("td", null, rupees(b.total))); tt.append(g);
+
+  // QR: pays the shop's current UPI ID (so adding it after saving still works)
+  const upi = (db.shop.upi || "").trim();
+  $("qrBox").hidden = !upi; $("noUpi").hidden = !!upi;
+  if (upi){
+    const link = upiLink({ upi, name: db.shop.name || "Shop", paise: b.total, note: `Bill ${b.no}` });
+    QR.draw($("qrCanvas"), link, 260);
+    $("qrCanvas").dataset.link = link;   // kept for checking
+    $("payAmount").textContent = rupees(b.total);
+    $("payTo").textContent = `Pay to ${upi}`;
+  }
+}
+$("newBillBtn").addEventListener("click", () => { view = null; showTab("bill"); });
+$("backBills").addEventListener("click", () => { view = null; showTab("bills"); });
+$("shareBill").addEventListener("click", () => {
+  const b = view && db.bills.find(x => x.no === view.no);
+  if (b) shareBill(b);
+});
+
+/* ================= bill as an image (for WhatsApp) ================= */
+/* Draws the bill on a canvas: 600 px wide layout, drawn at 2× so text stays sharp. */
+function billImage(b){
+  const W = 600, S = 2, PAD = 32;
+  const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+  const upi = (db.shop.upi || "").trim();
+  const c = document.createElement("canvas");
+  const ctx = c.getContext("2d");
+
+  // draw(true) only measures the height; draw(false) paints
+  function draw(paint){
+    let y = PAD;
+    const font = (size, weight = 400) => { ctx.font = `${weight} ${size}px ${FONT}`; };
+    const text = (t, x, size, weight, color = "#17201b", align = "left") => {
+      if (!paint) return;
+      font(size, weight); ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "top"; ctx.fillText(t, x, y);
+    };
+    // wrap text to a width; returns the lines
+    const wrap = (t, size, weight, width) => {
+      font(size, weight);
+      const words = String(t).split(" "), out = []; let line = "";
+      words.forEach(w => {
+        const test = line ? line + " " + w : w;
+        if (ctx.measureText(test).width > width && line){ out.push(line); line = w; } else line = test;
+      });
+      if (line) out.push(line);
+      return out;
+    };
+    const rule = (dash) => {
+      if (paint){ ctx.strokeStyle = "#c9d1cc"; ctx.lineWidth = 1; ctx.setLineDash(dash ? [5, 4] : []);
+        ctx.beginPath(); ctx.moveTo(PAD, y + 0.5); ctx.lineTo(W - PAD, y + 0.5); ctx.stroke(); ctx.setLineDash([]); }
+      y += 14;
+    };
+
+    wrap(b.shop.name, 26, 800, W - 2 * PAD).forEach(l => { text(l, W / 2, 26, 800, "#0f6b45", "center"); y += 32; });
+    if (b.shop.address) wrap(b.shop.address, 15, 400, W - 2 * PAD).forEach(l => { text(l, W / 2, 15, 400, "#5f6b64", "center"); y += 20; });
+    if (b.shop.phone){ text("Phone: " + b.shop.phone, W / 2, 15, 400, "#5f6b64", "center"); y += 20; }
+    y += 8; rule(false);
+    text(`Bill #${b.no}`, PAD, 17, 700);
+    text(new Date(b.time).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }), W - PAD, 15, 400, "#5f6b64", "right");
+    y += 26; rule(true);
+
+    b.lines.forEach(l => {
+      const nameLines = wrap(`${l.name} × ${qtyText(l.qtyK)}`, 16, 600, W - 2 * PAD - 130);
+      nameLines.forEach((nl, i) => { text(nl, PAD, 16, 600); if (i === 0) text(rupees(l.total), W - PAD, 16, 600, "#17201b", "right"); y += 22; });
+      const parts = [`${qtyText(l.qtyK)} × ${rupees(l.price)} = ${rupees(l.amount)}`];
+      if (l.discount) parts.push(`disc ${rupees(l.discount)}`);
+      if (l.tax) parts.push(`tax ${pctText(l.taxBp)} ${rupees(l.tax)}`);
+      wrap(parts.join(" · "), 13, 400, W - 2 * PAD).forEach(pl => { text(pl, PAD, 13, 400, "#5f6b64"); y += 18; });
+      y += 8;
+    });
+    rule(true);
+    [["Subtotal", rupees(b.sub)], ["Discount", "−" + rupees(b.disc)], ["Tax", "+" + rupees(b.tax)]].forEach(([a, v]) => {
+      text(a, PAD, 16, 400); text(v, W - PAD, 16, 400, "#17201b", "right"); y += 24;
+    });
+    y += 4;
+    if (paint){ ctx.fillStyle = "#17201b"; ctx.fillRect(PAD, y, W - 2 * PAD, 2); }
+    y += 10;
+    text("Total", PAD, 24, 800); text(rupees(b.total), W - PAD, 24, 800, "#17201b", "right");
+    y += 38;
+
+    if (upi){
+      rule(true);
+      text("Scan to pay by UPI", W / 2, 17, 700, "#17201b", "center"); y += 28;
+      const link = upiLink({ upi, name: db.shop.name || "Shop", paise: b.total, note: `Bill ${b.no}` });
+      const q = QR.encode(link), QS = 240, cell = Math.floor(QS * S / (q.size + 8)) / S, qw = cell * (q.size + 8);
+      if (paint){
+        const x0 = (W - qw) / 2;
+        ctx.fillStyle = "#fff"; ctx.fillRect(x0, y, qw, qw);
+        ctx.fillStyle = "#000";
+        for (let r = 0; r < q.size; r++) for (let k = 0; k < q.size; k++)
+          if (q.modules[r][k]) ctx.fillRect(x0 + (k + 4) * cell, y + (r + 4) * cell, cell, cell);
+      }
+      y += qw + 6;
+      text(`${rupees(b.total)} to ${upi}`, W / 2, 15, 600, "#17201b", "center"); y += 24;
+    }
+    text("Thank you! Visit again.", W / 2, 14, 400, "#5f6b64", "center"); y += 20;
+    return y + PAD;
+  }
+
+  const H = draw(false);
+  c.width = W * S; c.height = Math.ceil(H * S);
+  ctx.scale(S, S);
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+  draw(true);
+  return new Promise(res => c.toBlob(res, "image/png"));
+}
+
+async function shareBill(b){
+  const blob = await billImage(b);
+  const name = `${(b.shop.name || "bill").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase()}-bill-${b.no}.png`;
+  const file = new File([blob], name, { type: "image/png" });
+  // phone: open the share menu (WhatsApp etc.). Needs a secure (https) page and a browser that can share files.
+  if (navigator.canShare && navigator.canShare({ files: [file] })){
+    try {
+      await navigator.share({ files: [file], title: `Bill #${b.no}`, text: `Bill #${b.no} · ${rupees(b.total)}` });
+      return;
+    } catch (e) {
+      if (e && e.name === "AbortError") return;   // the user closed the share menu
+    }
+  }
+  // laptop / no file sharing: download the image instead
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast("Bill image downloaded");
+}
+$("goShop").addEventListener("click", () => { showTab("shop"); $("sUpi").focus(); });
+
+/* ================= saved bills, grouped by day ================= */
+const dayKey = d => d.toLocaleDateString("en-CA");          // YYYY-MM-DD in the phone's own time zone
+const countText = n => `${n} bill${n === 1 ? "" : "s"}`;
+function renderBills(){
+  const todayKey = dayKey(new Date());
+  const yest = new Date(); yest.setDate(yest.getDate() - 1);
+  const yestKey = dayKey(yest);
+
+  // group newest first
+  const days = new Map();
+  [...db.bills].sort((a, b) => b.time.localeCompare(a.time)).forEach(b => {
+    const k = dayKey(new Date(b.time));
+    if (!days.has(k)) days.set(k, []);
+    days.get(k).push(b);
+  });
+
+  const today = days.get(todayKey) || [];
+  const ts = $("todaySummary"); ts.innerHTML = "";
+  ts.append(el("span", "amt", rupees(today.reduce((s, b) => s + b.total, 0))), el("span", "muted", countText(today.length)));
+
+  const box = $("billDays"); box.innerHTML = "";
+  if (!db.bills.length){ const c = el("div", "card"); c.append(el("div", "empty", "No bills saved yet.")); box.append(c); return; }
+  days.forEach((list, k) => {
+    const card = el("div", "card");
+    const head = el("div", "day-head");
+    const d = new Date(list[0].time);
+    const label = k === todayKey ? "Today" : k === yestKey ? "Yesterday" : d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+    const right = el("div");
+    right.append(el("span", "day-total", rupees(list.reduce((s, b) => s + b.total, 0))), el("span", "muted", " · " + countText(list.length)));
+    head.append(el("h2", null, label), right);
+    card.append(head);
+    list.forEach(b => {
+      const row = el("button", "bill-row"); row.type = "button";
+      const time = new Date(b.time).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+      row.append(el("span", null, `#${b.no} · ${time} · ${b.lines.length} item${b.lines.length > 1 ? "s" : ""}`));
+      const amt = el("b", null, rupees(b.total)); amt.append(el("span", "chev", "›"));
+      row.append(amt);
+      row.addEventListener("click", () => openBill(b.no));
+      card.append(row);
+    });
+    box.append(card);
+  });
+}
+
+/* ================= install as an app (offline) ================= */
+// the service worker keeps the app's files on the phone so it opens in flight mode
+if ("serviceWorker" in navigator && location.protocol !== "file:"){
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(err => console.warn("Offline mode not available:", err));
+  });
+}
+// ask the browser to keep this app's data even when the phone is low on space
+if (navigator.storage && navigator.storage.persist && location.protocol !== "file:"){
+  navigator.storage.persisted().then(p => { if (!p) navigator.storage.persist(); });
+}
+// "Install app" button: only shown when the browser says the app can be installed
+let installPrompt = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  installPrompt = e;
+  $("installBtn").hidden = false;
+});
+$("installBtn").addEventListener("click", async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  $("installBtn").hidden = true;
+});
+window.addEventListener("appinstalled", () => { $("installBtn").hidden = true; toast("Bill Book installed"); });
+
+/* ================= start ================= */
+save(); // writes the sample data the first time, and checks that storage works
+renderTop(); fillShopForm(); renderItems(); renderPicker(); renderLines();
+</script>
+</body>
+</html>
